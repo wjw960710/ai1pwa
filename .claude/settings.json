@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./env.local.ts)",
+      "Edit(./env.local.ts)",
+      "Write(./env.local.ts)",
+      "Read(./**/*.local.ts)",
+      "Edit(./**/*.local.ts)",
+      "Write(./**/*.local.ts)",
+      "Read(./**/*.local.json)",
+      "Edit(./**/*.local.json)",
+      "Write(./**/*.local.json)",
+      "Read(./**/oauth-token*.json)",
+      "Edit(./**/oauth-token*.json)",
+      "Write(./**/oauth-token*.json)",
+      "Read(./**/service-account*.json)",
+      "Edit(./**/service-account*.json)",
+      "Write(./**/service-account*.json)",
+      "Read(./**/*-sa.json)",
+      "Edit(./**/*-sa.json)",
+      "Write(./**/*-sa.json)",
+      "Bash(cat *env.local*)",
+      "Bash(cat *oauth-token*)",
+      "Bash(cat *service-account*)"
+    ]
+  }
+}

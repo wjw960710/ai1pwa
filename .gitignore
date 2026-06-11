@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# local dev data (直接讀寫的本地檔，不進版控)
+dev-data/
+
+# 本地環境配置（含金鑰）— *.local.ts / *.local.json 一律不進版控
+*.local.ts
+*.local.json
+env.local.ts
+
+# OAuth token（含 refresh token）
+oauth-token*.json
+
+# Service Account 金鑰（保留相容）
+*.service-account.json
+service-account*.json
+*-sa.json
+
+# IDE
+.idea/
+.vscode/
+
+# logs / misc
+*.log
+.DS_Store
+Thumbs.db

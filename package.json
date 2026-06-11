@@ -1,0 +1,26 @@
+{
+  "name": "ai1pwa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Google Drive 驅動的離線 PWA 殼子 — 主入口載入各子應用",
+  "type": "module",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx scripts/dev-server.ts",
+    "build": "tsx scripts/build.ts",
+    "auth": "tsx scripts/auth.ts",
+    "upload": "tsx scripts/publish.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.0",
+    "googleapis": "^144.0.0",
+    "rolldown": "^1.0.0-beta.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
