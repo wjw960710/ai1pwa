@@ -57,15 +57,41 @@ async function buildApps(): Promise<Manifest> {
   return manifest;
 }
 
+/** 主入口圖示（app-launcher 風格，full-bleed 以相容 maskable）。 */
+const APP_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><g fill="#38bdf8"><rect x="116" y="116" width="120" height="120" rx="26"/><rect x="276" y="116" width="120" height="120" rx="26"/><rect x="116" y="276" width="120" height="120" rx="26"/><rect x="276" y="276" width="120" height="120" rx="26"/></g></svg>`;
+
+/** 產生 web app manifest 的 data URI（含 icons，使 PWA 可安裝）。 */
+function buildWebManifestUri(iconUri: string): string {
+  const manifest = {
+    name: 'ai1pwa',
+    short_name: 'ai1pwa',
+    start_url: '.',
+    scope: '.',
+    display: 'standalone',
+    background_color: '#0f172a',
+    theme_color: '#0f172a',
+    icons: [
+      { src: iconUri, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: iconUri, sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
+    ],
+  };
+  return `data:application/manifest+json,${encodeURIComponent(JSON.stringify(manifest))}`;
+}
+
 async function buildShell(): Promise<void> {
   const shellDir = path.join(ROOT, 'src', 'shell');
   const js = await bundleToIife(path.join(shellDir, 'main.ts'), '__ai1shell');
   const css = await fs.readFile(path.join(shellDir, 'styles.css'), 'utf8');
   const template = await fs.readFile(path.join(shellDir, 'index.html'), 'utf8');
 
+  const iconUri = `data:image/svg+xml,${encodeURIComponent(APP_ICON_SVG)}`;
+  const manifestUri = buildWebManifestUri(iconUri);
+
   const html = template
     .replace('/* INLINE_CSS */', () => css)
-    .replace('/* INLINE_JS */', () => js);
+    .replace('/* INLINE_JS */', () => js)
+    .replaceAll('%WEB_MANIFEST%', manifestUri)
+    .replaceAll('%APP_ICON%', iconUri);
 
   await fs.writeFile(path.join(DIST, 'index.html'), html, 'utf8');
   console.log('  ✓ index.html（內聯 shell JS + CSS）');

@@ -5,11 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f172a" />
     <title>ai1pwa</title>
-    <!-- 內聯一個最小 web app manifest，維持「只有一個 HTML + sw.js」的部署約束 -->
-    <link
-      rel="manifest"
-      href="data:application/manifest+json,%7B%22name%22%3A%22ai1pwa%22%2C%22short_name%22%3A%22ai1pwa%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D"
-    />
+    <!-- web app manifest 與圖示（含 icons）在 build 時內聯為 data URI，維持「只有一個 HTML + sw.js」的部署約束 -->
+    <link rel="manifest" href="%WEB_MANIFEST%" />
+    <link rel="icon" type="image/svg+xml" href="%APP_ICON%" />
+    <link rel="apple-touch-icon" href="%APP_ICON%" />
     <style>
       /* INLINE_CSS */
     </style>

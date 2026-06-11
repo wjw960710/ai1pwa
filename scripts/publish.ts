@@ -60,7 +60,7 @@ async function main(): Promise<void> {
       fields: 'files(id,name)',
       spaces: 'drive',
     });
-    const id = existing.data.files?.[0]?.id;
+    let id = existing.data.files?.[0]?.id;
 
     if (id) {
       await drive.files.update({
@@ -69,16 +69,34 @@ async function main(): Promise<void> {
       });
       console.log(`  ↻ 更新 ${name}`);
     } else {
-      await drive.files.create({
+      const created = await drive.files.create({
         requestBody: { name, parents: [env.driveFolderId] },
         media: { mimeType, body: createReadStream(filePath) },
         fields: 'id',
       });
+      id = created.data.id ?? undefined;
       console.log(`  ＋ 建立 ${name}`);
     }
+
+    // 殼子用 API key（匿名）讀取，檔案本身必須設為「知道連結者可檢視」。
+    if (id) await ensureAnyoneReader(drive, id);
   }
 
-  console.log(`完成 → Drive 資料夾 ${env.driveFolderId}`);
+  console.log(`完成 → Drive 資料夾 ${env.driveFolderId}（已設為公開可讀）`);
+}
+
+/** 確保檔案有 anyone/reader 權限（API key 才讀得到）；已存在則略過。 */
+async function ensureAnyoneReader(
+  drive: ReturnType<typeof google.drive>,
+  fileId: string,
+): Promise<void> {
+  const perms = await drive.permissions.list({ fileId, fields: 'permissions(id,type,role)' });
+  const hasAnyone = perms.data.permissions?.some((p) => p.type === 'anyone');
+  if (hasAnyone) return;
+  await drive.permissions.create({
+    fileId,
+    requestBody: { type: 'anyone', role: 'reader' },
+  });
 }
 
 main().catch((err) => {
