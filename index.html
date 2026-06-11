@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>ai1pwa</title>
+    <!-- web app manifest 與圖示（含 icons）在 build 時內聯為 data URI，維持「只有一個 HTML + sw.js」的部署約束 -->
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ai1pwa%22%2C%22short_name%22%3A%22ai1pwa%22%2C%22start_url%22%3A%22.%22%2C%22scope%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%253D%2522http%253A%252F%252Fwww.w3.org%252F2000%252Fsvg%2522%2520viewBox%253D%25220%25200%2520512%2520512%2522%253E%253Crect%2520width%253D%2522512%2522%2520height%253D%2522512%2522%2520rx%253D%252296%2522%2520fill%253D%2522%25230f172a%2522%252F%253E%253Cg%2520fill%253D%2522%252338bdf8%2522%253E%253Crect%2520x%253D%2522116%2522%2520y%253D%2522116%2522%2520width%253D%2522120%2522%2520height%253D%2522120%2522%2520rx%253D%252226%2522%252F%253E%253Crect%2520x%253D%2522276%2522%2520y%253D%2522116%2522%2520width%253D%2522120%2522%2520height%253D%2522120%2522%2520rx%253D%252226%2522%252F%253E%253Crect%2520x%253D%2522116%2522%2520y%253D%2522276%2522%2520width%253D%2522120%2522%2520height%253D%2522120%2522%2520rx%253D%252226%2522%252F%253E%253Crect%2520x%253D%2522276%2522%2520y%253D%2522276%2522%2520width%253D%2522120%2522%2520height%253D%2522120%2522%2520rx%253D%252226%2522%252F%253E%253C%252Fg%253E%253C%252Fsvg%253E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%22%7D%2C%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%253D%2522http%253A%252F%252Fwww.w3.org%252F2000%252Fsvg%2522%2520viewBox%253D%25220%25200%2520512%2520512%2522%253E%253Crect%2520width%253D%2522512%2522%2520height%253D%2522512%2522%2520rx%253D%252296%2522%2520fill%253D%2522%25230f172a%2522%252F%253E%253Cg%2520fill%253D%2522%252338bdf8%2522%253E%253Crect%2520x%253D%2522116%2522%2520y%253D%2522116%2522%2520width%253D%2522120%2522%2520height%253D%2522120%2522%2520rx%253D%252226%2522%252F%253E%253Crect%2520x%253D%2522276%2522%2520y%253D%2522116%2522%2520width%253D%2522120%2522%2520height%253D%2522120%2522%2520rx%253D%252226%2522%252F%253E%253Crect%2520x%253D%2522116%2522%2520y%253D%2522276%2522%2520width%253D%2522120%2522%2520height%253D%2522120%2522%2520rx%253D%252226%2522%252F%253E%253Crect%2520x%253D%2522276%2522%2520y%253D%2522276%2522%2520width%253D%2522120%2522%2520height%253D%2522120%2522%2520rx%253D%252226%2522%252F%253E%253C%252Fg%253E%253C%252Fsvg%253E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22maskable%22%7D%5D%7D" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230f172a%22%2F%3E%3Cg%20fill%3D%22%2338bdf8%22%3E%3Crect%20x%3D%22116%22%20y%3D%22116%22%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2226%22%2F%3E%3Crect%20x%3D%22276%22%20y%3D%22116%22%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2226%22%2F%3E%3Crect%20x%3D%22116%22%20y%3D%22276%22%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2226%22%2F%3E%3Crect%20x%3D%22276%22%20y%3D%22276%22%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2226%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%230f172a%22%2F%3E%3Cg%20fill%3D%22%2338bdf8%22%3E%3Crect%20x%3D%22116%22%20y%3D%22116%22%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2226%22%2F%3E%3Crect%20x%3D%22276%22%20y%3D%22116%22%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2226%22%2F%3E%3Crect%20x%3D%22116%22%20y%3D%22276%22%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2226%22%2F%3E%3Crect%20x%3D%22276%22%20y%3D%22276%22%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2226%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" />
+    <style>
+      :root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #334155;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --primary: #38bdf8;
+  --danger: #f87171;
+  --radius: 14px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+#app {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* header */
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 18px;
+}
+.app-header .brand {
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.header-title {
+  text-align: center;
+  font-weight: 600;
+}
+.header-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* buttons */
+.btn {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.btn.primary {
+  background: var(--primary);
+  color: #06283d;
+  font-weight: 600;
+}
+.btn.ghost {
+  background: transparent;
+  border-color: var(--surface-2);
+}
+.btn.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.btn:hover {
+  filter: brightness(1.1);
+}
+
+/* app grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 14px;
+  border: 1px solid var(--surface-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.08s ease;
+}
+.tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+}
+.tile-icon {
+  width: 44px;
+  height: 44px;
+  color: var(--primary);
+}
+.tile-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.tile-name {
+  font-weight: 600;
+}
+.tile-desc {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* cards / forms */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--surface-2);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 460px;
+  margin: 40px auto;
+}
+.card.error {
+  border-color: var(--danger);
+}
+.field {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--surface-2);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+.field:focus {
+  outline: 2px solid var(--primary);
+  border-color: transparent;
+}
+
+.loading {
+  text-align: center;
+  color: var(--muted);
+  padding: 60px 0;
+}
+
+.app-root {
+  display: block;
+}
+
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+      (function(){let e=typeof window<`u`&&window.__DEV__===!0,t=`https://www.googleapis.com/drive/v3/files`;async function n(e,n){let r=`'${e.folderId}' in parents and name = '${n}' and trashed = false`,i=`${t}?q=${encodeURIComponent(r)}&fields=files(id%2Cname)&key=${encodeURIComponent(e.apiKey)}`,a=await fetch(i);if(!a.ok)throw Error(`Drive 列檔失敗（${a.status}）：請確認 API key 與資料夾是否公開可讀。`);return(await a.json()).files?.[0]?.id}async function r(e,n){let r=`${t}/${encodeURIComponent(n)}?alt=media&key=${encodeURIComponent(e.apiKey)}`,i=await fetch(r);if(!i.ok)throw Error(`Drive 下載失敗（${i.status}）：${n}`);return i.text()}async function i(e){let t=await n(e,`manifest.json`);if(!t)throw Error(`在指定資料夾找不到 manifest.json，請先執行 pnpm build && pnpm upload。`);let i=await r(e,t);return JSON.parse(i)}async function a(e,t){let i=await n(e,t);if(!i)throw Error(`在指定資料夾找不到應用檔案：${t}`);return r(e,i)}let o=e=>`app:${e}:data`,s=e=>`app:${e}:changes`;function c(e){try{let t=localStorage.getItem(o(e));return t?JSON.parse(t):[]}catch{return[]}}function l(e,t){localStorage.setItem(o(e),JSON.stringify(t))}function u(e,t){let n=localStorage.getItem(s(e)),r=n?JSON.parse(n):[];r.push(t),localStorage.setItem(s(e),JSON.stringify(r))}function d(e){return{async list(){return c(e)},async get(t){return c(e).find(e=>e.id===t)},async save(t){let n=c(e),r=n.findIndex(e=>e.id===t.id);r>=0?n[r]=t:n.push(t),l(e,n),u(e,{op:`save`,app:e,id:t.id,data:t,ts:Date.now()})},async remove(t){l(e,c(e).filter(e=>e.id!==t)),u(e,{op:`remove`,app:e,id:t,ts:Date.now()})}}}function f(e){let t=`/api/data/${encodeURIComponent(e)}`,n=null;async function r(){if(n)return n;let e=await fetch(t);if(!e.ok)throw Error(`讀取 dev 資料失敗（${e.status}）`);return n=await e.json(),n}async function i(e){n=e;let r=await fetch(t,{method:`PUT`,headers:{"content-type":`application/json`},body:JSON.stringify(e)});if(!r.ok)throw Error(`寫入 dev 資料失敗（${r.status}）`)}return{async list(){return[...await r()]},async get(e){return(await r()).find(t=>t.id===e)},async save(e){let t=[...await r()],n=t.findIndex(t=>t.id===e.id);n>=0?t[n]=e:t.push(e),await i(t)},async remove(e){await i((await r()).filter(t=>t.id!==e))}}}function p(e,t){return{appId:e,isDev:t,storage:t?f(e):d(e),async exportChanges(){let n=t?null:localStorage.getItem(s(e)),r=n?JSON.parse(n):[];return{version:1,exportedAt:new Date().toISOString(),changes:r}}}}function m(e){localStorage.removeItem(s(e))}let h=`shell:driveApiKey`,g=`shell:driveFolderId`,_;function v(e,t={},n=[]){let r=document.createElement(e),{html:i,...a}=t;Object.assign(r,a),i!==void 0&&(r.innerHTML=i);for(let e of n)r.append(e);return r}function y(){let e=localStorage.getItem(h)??``,t=localStorage.getItem(g)??``;return e&&t?{apiKey:e,folderId:t}:null}function b(){let e=v(`input`,{type:`text`,className:`field`,placeholder:`Google Drive API Key`,value:localStorage.getItem(h)??``}),t=v(`input`,{type:`text`,className:`field`,placeholder:`Drive 資料夾 ID`,value:localStorage.getItem(g)??``}),n=v(`button`,{className:`btn primary`,textContent:`儲存並載入`});n.addEventListener(`click`,()=>{let n=e.value.trim(),r=t.value.trim();if(!n||!r){alert(`請輸入 API Key 與資料夾 ID`);return}localStorage.setItem(h,n),localStorage.setItem(g,r),k()}),_.replaceChildren(v(`section`,{className:`card`},[v(`h1`,{textContent:`ai1pwa 設定`}),v(`p`,{className:`muted`,textContent:`輸入 Google Drive API Key 與資料夾 ID。設定會緩存在本機。`}),e,t,n]))}function x(e){let t=v(`div`,{className:`grid`});for(let n of e.apps){let e=v(`button`,{className:`tile`},[v(`div`,{className:`tile-icon`,html:n.icon}),v(`div`,{className:`tile-name`,textContent:n.name}),v(`div`,{className:`tile-desc`,textContent:n.description})]);e.addEventListener(`click`,()=>void w(n)),t.append(e)}e.apps.length||t.append(v(`p`,{className:`muted`,textContent:`尚無應用。`})),_.replaceChildren(S(!1),t)}function S(t,n){let r=t?(()=>{let e=v(`button`,{className:`btn ghost`,textContent:`← 返回`});return e.addEventListener(`click`,()=>void k()),e})():v(`div`,{className:`brand`,textContent:`ai1pwa`}),i=v(`div`,{className:`header-actions`});if(t&&n&&!e){let e=v(`button`,{className:`btn ghost`,textContent:`複製改動`});e.addEventListener(`click`,()=>void T(n.id)),i.append(e)}if(!t){let e=v(`button`,{className:`btn ghost`,textContent:`設定`});e.addEventListener(`click`,b),i.append(e);let t=v(`button`,{className:`btn ghost danger`,textContent:`清除緩存`});t.addEventListener(`click`,()=>void E()),i.append(t)}return v(`header`,{className:`app-header`},[r,v(`div`,{className:`header-title`,textContent:n?.name??``}),i])}let C=null;async function w(t){_.replaceChildren(S(!0,t),v(`div`,{className:`loading`,textContent:`載入中…`}));let n;try{n=e?await(await fetch(`/apps/${t.js}`)).text():await a(y(),t.js)}catch(e){return D(`載入應用失敗：${e.message}`)}window.__ai1app?.unmount?.(),window.__ai1app=void 0,await new Promise((e,t)=>{let r=URL.createObjectURL(new Blob([n],{type:`text/javascript`})),i=document.createElement(`script`);i.src=r,i.onload=()=>{URL.revokeObjectURL(r),e()},i.onerror=()=>{URL.revokeObjectURL(r),t(Error(`應用腳本執行失敗`))},document.head.append(i)}).catch(e=>D(e.message));let r=window.__ai1app;if(!r?.mount)return D(`應用未正確匯出 mount（應設定 window.__ai1app）。`);let i=v(`main`,{className:`app-root`});_.replaceChildren(S(!0,t),i),C=p(t.id,e);try{await r.mount(i,C)}catch(e){D(`應用執行錯誤：${e.message}`)}}async function T(e){if(!C)return;let t=await C.exportChanges();if(!t.changes.length){alert(`目前沒有累積的改動。`);return}let n=JSON.stringify(t,null,2);try{await navigator.clipboard.writeText(n),confirm(`已複製 ${t.changes.length} 筆改動到剪貼簿。\n是否清除本機 change log？`)&&m(e)}catch{prompt(`複製以下 change-set：`,n)}}async function E(){if(confirm(`將清除 Drive 設定、Service Worker 緩存並重新載入。確定？`)){if(localStorage.removeItem(h),localStorage.removeItem(g),`caches`in window){let e=await caches.keys();await Promise.all(e.map(e=>caches.delete(e)))}if(`serviceWorker`in navigator){let e=await navigator.serviceWorker.getRegistrations();await Promise.all(e.map(e=>e.unregister()))}location.reload()}}function D(e){_.replaceChildren(S(!1),v(`section`,{className:`card error`},[v(`h2`,{textContent:`發生錯誤`}),v(`p`,{textContent:e})]))}async function O(){return e?await(await fetch(`/manifest.json`)).json():i(y())}async function k(){if(!e&&!y()){b();return}_.replaceChildren(v(`div`,{className:`loading`,textContent:`載入中…`}));try{x(await O())}catch(e){D(`載入 manifest 失敗：${e.message}`)}}function A(){!e&&`serviceWorker`in navigator&&window.addEventListener(`load`,()=>{navigator.serviceWorker.register(`./sw.js`).catch(()=>{})})}function j(){_=document.getElementById(`app`),A(),k()}j()})();
+    </script>
+  </body>
+</html>
