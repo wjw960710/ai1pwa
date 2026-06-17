@@ -2,7 +2,7 @@
  * 一次性 OAuth 登入。把 refresh token 存到 env.oauthTokenPath（gitignore）。
  *
  * 流程（loopback）：起一個本機 http server 當 redirect、開瀏覽器讓你授權、
- * 自動接住授權碼換 token 並寫檔。之後 `pnpm upload` 就用這份 token 上傳。
+ * 自動接住授權碼換 token 並寫檔。之後 `pnpm menu upload` 就用這份 token 上傳。
  *
  * 前置：在 env.local.ts 設好 oauthClientId / oauthClientSecret（Desktop app 類型）。
  */

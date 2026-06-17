@@ -19,7 +19,7 @@ async function findFileId(cfg: DriveConfig, name: string): Promise<string | unde
   const url = `${DRIVE_API}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent(
     'files(id,name)',
   )}&key=${encodeURIComponent(cfg.apiKey)}`;
-  const res = await fetch(url);
+  const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) {
     throw new Error(`Drive 列檔失敗（${res.status}）：請確認 API key 與資料夾是否公開可讀。`);
   }
@@ -32,7 +32,7 @@ async function downloadText(cfg: DriveConfig, fileId: string): Promise<string> {
   const url = `${DRIVE_API}/${encodeURIComponent(fileId)}?alt=media&key=${encodeURIComponent(
     cfg.apiKey,
   )}`;
-  const res = await fetch(url);
+  const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) {
     throw new Error(`Drive 下載失敗（${res.status}）：${fileId}`);
   }
@@ -43,7 +43,7 @@ async function downloadText(cfg: DriveConfig, fileId: string): Promise<string> {
 export async function fetchManifest(cfg: DriveConfig): Promise<Manifest> {
   const id = await findFileId(cfg, 'manifest.json');
   if (!id) {
-    throw new Error('在指定資料夾找不到 manifest.json，請先執行 pnpm build && pnpm upload。');
+    throw new Error('在指定資料夾找不到 manifest.json，請先執行 pnpm menu build && pnpm menu upload。');
   }
   const text = await downloadText(cfg, id);
   return JSON.parse(text) as Manifest;

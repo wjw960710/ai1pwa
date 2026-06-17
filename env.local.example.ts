@@ -5,10 +5,7 @@
 import type { Env } from './env.ts';
 
 export const envLocal: Partial<Env> = {
-  // 殼子讀取用的 Drive API key（限制到 Drive API）。
-  driveApiKey: 'AIza...your-api-key...',
-
-  // 放置 manifest.json 與各 app JS 的 Drive 資料夾 ID（資料夾 URL 末段）。
+  // Drive 資料夾 ID（upload 目標；資料夾 URL 末段）。
   // 須設為「知道連結者可檢視」讓殼子用 API key 讀取。
   driveFolderId: '1AbCdEf...your-folder-id...',
 

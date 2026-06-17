@@ -13,7 +13,7 @@ export type {}; // 使本檔成為模組
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
-const CACHE = 'ai1pwa-v1';
+const CACHE = 'ai1pwa-v3';
 const SHELL_ASSETS = ['./', './index.html'];
 
 sw.addEventListener('install', (event) => {
@@ -39,6 +39,30 @@ sw.addEventListener('activate', (event) => {
 sw.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+
+  // Drive API：不經 SW（避免 stale-while-revalidate 背景一直回打 Drive、撞配額）。
+  // 改由 app 層 localStorage 快取（src/shell/runtime/source.ts）控制何時拉取。
+  if (url.hostname.endsWith('googleapis.com')) return;
+
+  // 同源的 app/manifest（build:test 本機來源）：network-first，確保重 build 後立刻拿到新版；
+  // 離線才回退快取。否則 stale-while-revalidate 會一直吐舊的 app JS（如未更新的 baked seed）。
+  if (url.origin === sw.location.origin && (url.pathname.startsWith('/apps/') || url.pathname === '/manifest.json')) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE);
+        try {
+          const fresh = await fetch(req);
+          if (fresh.ok) cache.put(req, fresh.clone());
+          return fresh;
+        } catch {
+          return (await cache.match(req)) ?? Response.error();
+        }
+      })(),
+    );
+    return;
+  }
 
   // 導覽請求：network-first → 離線回退到 index.html。
   if (req.mode === 'navigate') {

@@ -16,6 +16,37 @@ import type { Manifest } from '../src/types.ts';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '../..');
 const DIST = path.join(ROOT, 'dist');
+const SEED_DIR = path.join(ROOT, 'seed');
+
+// app 原始碼中的哨兵；build 會以 seed/<id>.json 的 base64 取代它，把加密快照「烤進」bundle。
+// 與 src/apps/passwords/index.ts 的 SEED_B64 對應。seed 檔由 `pnpm menu seed:set` 寫入（密文，已進版控）。
+const SEED_SENTINEL = '__AI1_SEED__';
+
+/**
+ * 若 bundle 含哨兵且 seed/<id>.json 存在，把該檔內容（base64）注入取代哨兵。
+ * seed 檔一律是 app 匯出的「加密整包」（密文），故無需明文檢查；檔不存在則留著哨兵（app 視為無 baked seed）。
+ */
+async function injectSeed(appId: string, code: string): Promise<string> {
+  if (!code.includes(SEED_SENTINEL)) return code;
+
+  let text: string;
+  try {
+    text = await fs.readFile(path.join(SEED_DIR, `${appId}.json`), 'utf8');
+  } catch {
+    console.log(`  · ${appId}: 無 seed/${appId}.json，未烤入快照`);
+    return code; // 留著哨兵；app 視為無 baked seed
+  }
+
+  try {
+    JSON.parse(text); // 僅驗證合法 JSON；內容為密文信封，不檢查欄位
+  } catch {
+    throw new Error(`seed/${appId}.json 不是合法 JSON，無法烤入。`);
+  }
+
+  const b64 = Buffer.from(text, 'utf8').toString('base64'); // base64 不含特殊字元，可安全置入既有引號內
+  console.log(`  · ${appId}: 已烤入加密快照（${b64.length} B base64）`);
+  return code.replace(SEED_SENTINEL, b64);
+}
 
 /** 用 rolldown 把單一進入點打包成 IIFE 字串。 */
 async function bundleToIife(entry: string, name: string): Promise<string> {
@@ -40,7 +71,8 @@ async function buildApps(): Promise<Manifest> {
 
   for (const app of apps) {
     const entry = path.join(ROOT, app.entry);
-    const code = await bundleToIife(entry, `__ai1app_${app.id}`);
+    let code = await bundleToIife(entry, `__ai1app_${app.id}`);
+    code = await injectSeed(app.id, code);
     const js = `${app.id}.js`;
     await fs.writeFile(path.join(DIST, 'apps', js), code, 'utf8');
     entries.push({ id: app.id, name: app.name, description: app.description, icon: app.icon, js });
@@ -78,7 +110,7 @@ function buildWebManifestUri(iconUri: string): string {
   return `data:application/manifest+json,${encodeURIComponent(JSON.stringify(manifest))}`;
 }
 
-async function buildShell(): Promise<void> {
+async function buildShell(sourceMode: 'local' | 'drive'): Promise<void> {
   const shellDir = path.join(ROOT, 'src', 'shell');
   const js = await bundleToIife(path.join(shellDir, 'main.ts'), '__ai1shell');
   const css = await fs.readFile(path.join(shellDir, 'styles.css'), 'utf8');
@@ -87,11 +119,13 @@ async function buildShell(): Promise<void> {
   const iconUri = `data:image/svg+xml,${encodeURIComponent(APP_ICON_SVG)}`;
   const manifestUri = buildWebManifestUri(iconUri);
 
+  // 來源模式經 window.__AI1_SOURCE__ 注入（走 HTML 而非 bundle 內常量，避免被打包器常數摺疊）。
   const html = template
     .replace('/* INLINE_CSS */', () => css)
     .replace('/* INLINE_JS */', () => js)
     .replaceAll('%WEB_MANIFEST%', manifestUri)
-    .replaceAll('%APP_ICON%', iconUri);
+    .replaceAll('%APP_ICON%', iconUri)
+    .replaceAll('%APP_SOURCE%', sourceMode);
 
   await fs.writeFile(path.join(DIST, 'index.html'), html, 'utf8');
   console.log('  ✓ index.html（內聯 shell JS + CSS）');
@@ -102,12 +136,14 @@ async function buildShell(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  // --test：殼子改從「專案目錄」載入 app（本機測試，不走 Drive、不撞配額）；否則走 Drive（正式）。
+  const sourceMode: 'local' | 'drive' = process.argv.includes('--test') ? 'local' : 'drive';
   await fs.rm(DIST, { recursive: true, force: true });
   await fs.mkdir(DIST, { recursive: true });
-  console.log('打包應用…');
+  console.log(`打包應用…（來源模式：${sourceMode}）`);
   await buildApps();
   console.log('打包殼子…');
-  await buildShell();
+  await buildShell(sourceMode);
   console.log(`完成 → ${path.relative(ROOT, DIST)}/`);
 }
 

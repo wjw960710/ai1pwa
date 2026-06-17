@@ -3,14 +3,14 @@
  *
  * 流程：
  *  1. 註冊 Service Worker。
- *  2. 取得 Drive 設定（生產：使用者輸入並存 localStorage；開發：用 dev server 本地資源）。
+ *  2. 取得 Drive 設定（使用者在設定頁輸入並存 localStorage；build:test 則改走專案目錄、免設定）。
  *  3. 載入 manifest → 渲染主入口應用網格。
- *  4. 點擊應用 → 下載其單一 JS（經 SW 緩存）→ eval → 呼叫 mount(root, host)。
+ *  4. 點擊應用 → 取得其單一 JS（Drive 來源走 localStorage 快取，只有「更新 APP」/改設定才重抓）→ eval → mount。
  */
-import type { Host, Manifest, AppManifestEntry, AppModule } from '../types.ts';
-import { isDev } from './runtime/env-detect.ts';
-import { fetchManifest, fetchAppCode, type DriveConfig } from './runtime/drive.ts';
-import { createHost, clearChanges } from './runtime/host.ts';
+import type { Manifest, AppManifestEntry, AppModule } from '../types.ts';
+import { type DriveConfig } from './runtime/drive.ts';
+import { loadManifest, loadAppCode, clearSourceCache, isLocalSource } from './runtime/source.ts';
+import { createHost } from './runtime/host.ts';
 
 const LS_API_KEY = 'shell:driveApiKey';
 const LS_FOLDER_ID = 'shell:driveFolderId';
@@ -63,6 +63,7 @@ function renderConfigScreen(): void {
     }
     localStorage.setItem(LS_API_KEY, apiKey);
     localStorage.setItem(LS_FOLDER_ID, folderId);
+    clearSourceCache(); // 設定變了 → 丟掉舊快取，下次 boot 重新拉取
     void boot();
   });
 
@@ -111,13 +112,14 @@ function renderHeader(inApp: boolean, app?: AppManifestEntry): HTMLElement {
 
   const right = h('div', { className: 'header-actions' });
 
-  if (inApp && app && !isDev) {
-    const copy = h('button', { className: 'btn ghost', textContent: '複製改動' });
-    copy.addEventListener('click', () => void copyChanges(app.id));
-    right.append(copy);
-  }
-
   if (!inApp) {
+    // 更新 APP：只有按下它（或改設定）才會重新向 Drive 拉取，平時都吃 localStorage 快取，省配額。
+    if (!isLocalSource) {
+      const update = h('button', { className: 'btn ghost', textContent: '更新 APP' });
+      update.addEventListener('click', () => void updateApps());
+      right.append(update);
+    }
+
     const settings = h('button', { className: 'btn ghost', textContent: '設定' });
     settings.addEventListener('click', renderConfigScreen);
     right.append(settings);
@@ -133,8 +135,6 @@ function renderHeader(inApp: boolean, app?: AppManifestEntry): HTMLElement {
 
 /* ------------------------------- 應用載入 ------------------------------- */
 
-let currentHost: Host | null = null;
-
 async function openApp(app: AppManifestEntry): Promise<void> {
   appEl.replaceChildren(
     renderHeader(true, app),
@@ -143,9 +143,7 @@ async function openApp(app: AppManifestEntry): Promise<void> {
 
   let code: string;
   try {
-    code = isDev
-      ? await (await fetch(`/apps/${app.js}`)).text()
-      : await fetchAppCode(getDriveConfig()!, app.js);
+    code = await loadAppCode(getDriveConfig(), app);
   } catch (err) {
     return showError(`載入應用失敗：${(err as Error).message}`);
   }
@@ -178,39 +176,26 @@ async function openApp(app: AppManifestEntry): Promise<void> {
   const root = h('main', { className: 'app-root' });
   appEl.replaceChildren(renderHeader(true, app), root);
 
-  currentHost = createHost(app.id, isDev);
   try {
-    await mod.mount(root, currentHost);
+    await mod.mount(root, createHost(app.id));
   } catch (err) {
     showError(`應用執行錯誤：${(err as Error).message}`);
   }
 }
 
-async function copyChanges(appId: string): Promise<void> {
-  if (!currentHost) return;
-  const changeSet = await currentHost.exportChanges();
-  if (!changeSet.changes.length) {
-    alert('目前沒有累積的改動。');
-    return;
-  }
-  const text = JSON.stringify(changeSet, null, 2);
-  try {
-    await navigator.clipboard.writeText(text);
-    if (confirm(`已複製 ${changeSet.changes.length} 筆改動到剪貼簿。\n是否清除本機 change log？`)) {
-      clearChanges(appId);
-    }
-  } catch {
-    // 剪貼簿不可用時，退而提供可手動複製的文字。
-    prompt('複製以下 change-set：', text);
-  }
-}
-
 /* ------------------------------- 緩存控制 ------------------------------- */
+
+// 更新 APP：丟掉快取的 manifest + app JS，重新向 Drive 拉一次最新版本。
+async function updateApps(): Promise<void> {
+  clearSourceCache();
+  await boot();
+}
 
 async function clearCache(): Promise<void> {
   if (!confirm('將清除 Drive 設定、Service Worker 緩存並重新載入。確定？')) return;
   localStorage.removeItem(LS_API_KEY);
   localStorage.removeItem(LS_FOLDER_ID);
+  clearSourceCache();
   if ('caches' in window) {
     const keys = await caches.keys();
     await Promise.all(keys.map((k) => caches.delete(k)));
@@ -236,22 +221,15 @@ function showError(message: string): void {
 
 /* --------------------------------- 啟動 --------------------------------- */
 
-async function loadManifest(): Promise<Manifest> {
-  if (isDev) {
-    return (await (await fetch('/manifest.json')).json()) as Manifest;
-  }
-  return fetchManifest(getDriveConfig()!);
-}
-
 async function boot(): Promise<void> {
-  // 開發模式不需 Drive 設定；生產模式缺設定則導向設定畫面。
-  if (!isDev && !getDriveConfig()) {
+  // Drive 來源缺設定 → 導向設定畫面；build:test（本機專案目錄來源）免設定。
+  if (!isLocalSource && !getDriveConfig()) {
     renderConfigScreen();
     return;
   }
   appEl.replaceChildren(h('div', { className: 'loading', textContent: '載入中…' }));
   try {
-    const manifest = await loadManifest();
+    const manifest = await loadManifest(getDriveConfig());
     renderHome(manifest);
   } catch (err) {
     showError(`載入 manifest 失敗：${(err as Error).message}`);
@@ -259,7 +237,7 @@ async function boot(): Promise<void> {
 }
 
 function registerSW(): void {
-  if (!isDev && 'serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {
         /* 註冊失敗不阻斷使用 */

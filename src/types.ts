@@ -40,28 +40,7 @@ export interface DataRecord {
   [key: string]: unknown;
 }
 
-/** 離線變更集中的單一操作。 */
-export interface Change {
-  /** 操作類型。 */
-  op: 'save' | 'remove';
-  /** 目標應用 id。 */
-  app: string;
-  /** 記錄 id。 */
-  id: string;
-  /** save 時的完整記錄內容（remove 時為 undefined）。 */
-  data?: DataRecord;
-  /** 時間戳（毫秒）。 */
-  ts: number;
-}
-
-/** 可複製、可由 dev server 匯入的變更集。 */
-export interface ChangeSet {
-  version: number;
-  exportedAt: string;
-  changes: Change[];
-}
-
-/** 殼子注入給應用的儲存介面（dev=檔案 / prod=localStorage）。 */
+/** 殼子注入給應用的儲存介面（一律 localStorage）。 */
 export interface HostStorage {
   /** 列出某應用的所有記錄。 */
   list(): Promise<DataRecord[]>;
@@ -77,15 +56,8 @@ export interface HostStorage {
 export interface Host {
   /** 應用 id。 */
   appId: string;
-  /** 是否在本地開發伺服器下執行。 */
-  isDev: boolean;
-  /** 統一的儲存介面（持久化位置由殼子決定）。 */
+  /** 統一的儲存介面（localStorage）。 */
   storage: HostStorage;
-  /**
-   * 匯出目前累積的離線變更集（僅生產模式有意義；dev 模式回傳空集）。
-   * 殼子會用它實作「複製改動」。
-   */
-  exportChanges(): Promise<ChangeSet>;
 }
 
 /** 每個應用 bundle 對外掛載的全域物件契約。 */
@@ -96,9 +68,9 @@ export interface AppModule {
 
 declare global {
   interface Window {
-    /** dev server 注入，標示目前處於本地開發伺服器。 */
-    __DEV__?: boolean;
     /** 應用 bundle（IIFE）掛載點。 */
     __ai1app?: AppModule;
+    /** build 注入的 app 來源模式：'local'(build:test 走專案目錄) / 'drive'(正式走 Drive)。 */
+    __AI1_SOURCE__?: string;
   }
 }

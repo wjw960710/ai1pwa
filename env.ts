@@ -11,9 +11,7 @@
  */
 
 export interface Env {
-  /** Google Drive API key（供殼子讀取公開資料夾；此處僅用於本地測試 / 產生範例）。 */
-  driveApiKey: string;
-  /** 放置 manifest.json 與各 app JS 的 Drive 資料夾 ID。 */
+  /** 放置 manifest.json 與各 app JS 的 Drive 資料夾 ID（upload 的目標）。 */
   driveFolderId: string;
   /**
    * OAuth 2.0 用戶端 ID（Desktop app 類型）。
@@ -32,7 +30,6 @@ export interface Env {
 }
 
 const defaults: Env = {
-  driveApiKey: '',
   driveFolderId: '',
   oauthClientId: '',
   oauthClientSecret: '',
@@ -63,10 +60,9 @@ export async function getEnv(): Promise<Env> {
   return cached;
 }
 
-/** 驗證 upload / auth 所需欄位齊備，否則丟出友善錯誤。 */
+/** 驗證 OAuth（auth / upload 共用）所需欄位齊備，否則丟出友善錯誤。資料夾 ID 由各指令自行依模式檢查。 */
 export function assertOAuthEnv(env: Env): void {
   const missing: string[] = [];
-  if (!env.driveFolderId) missing.push('driveFolderId');
   if (!env.oauthClientId) missing.push('oauthClientId');
   if (!env.oauthClientSecret) missing.push('oauthClientSecret');
   if (missing.length) {

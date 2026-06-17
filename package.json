@@ -9,12 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "tsx scripts/dev-server.ts",
-    "build": "tsx scripts/build.ts",
-    "auth": "tsx scripts/auth.ts",
-    "upload": "tsx scripts/publish.ts",
-    "deploy": "tsx scripts/deploy.ts",
-    "typecheck": "tsc --noEmit"
+    "menu": "tsx scripts/menu.ts"
   },
   "devDependencies": {
     "@types/node": "^22.7.0",
